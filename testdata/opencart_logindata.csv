@@ -1,0 +1,6 @@
+testName,email,password,expected
+Valid login,pavanol@xyz.com,test@123,success
+Invalid email,invaliduser@xyz.com,test@123,failure
+Invalid password,pavanol@xyz.com,wrong@123,failure
+Invalid email and password,invaliduser@xyz.com,wrong@123,failure
+Empty email and password,,,failure
