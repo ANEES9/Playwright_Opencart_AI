@@ -13,6 +13,7 @@ on:
         description: "Select test suite"
         type: choice
         options:
+          - test:smoke
           - test:sanity
           - test:master
           - test:regression
@@ -20,7 +21,7 @@ on:
           - test:api
           - test:web
           - test:datadriven
-        default: "test:sanity"
+        default: "test:smoke"
       browser:
         description: "Select browser"
         type: choice
@@ -60,9 +61,9 @@ jobs:
       - name: ⚙️ Create .env File
         run: Copy-Item .env.example .env
 
-      - name: 🧪 Run Playwright Tests
+      - name: 🧪 Run Playwright Tests (default smoke)
         run: |
-          $suite = "${{ github.event.inputs.test_suite || 'test:sanity' }}"
+          $suite = "${{ github.event.inputs.test_suite || 'test:smoke' }}"
           $browser = "${{ github.event.inputs.browser || 'chromium' }}"
           $mode = "${{ github.event.inputs.mode || 'headless' }}"
           $tag = $suite -replace 'test:', ''

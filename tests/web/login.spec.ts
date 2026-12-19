@@ -21,7 +21,7 @@ import { Helper } from '../../utils/helper';
 
 test.describe('Login Tests', () => {
 
-    test('Valid login test @master @sanity @regression @web', async ({ page, homePage, loginPage, myAccountPage }) => {
+    test('Valid login test @smoke @master @sanity @regression @web', async ({ page, homePage, loginPage, myAccountPage }) => {
         const { email, password } = Helper.getLoginDetails();
 
         await test.step('1) Navigate to My Account -> Login', async () => {

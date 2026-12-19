@@ -4,6 +4,7 @@
 # Usage:
 #   docker compose build                          # Build the image
 #   docker compose run --rm playwright-tests      # Run all tests
+#   docker compose run --rm playwright-tests smoke
 #   docker compose run --rm playwright-tests sanity
 #   docker compose run --rm playwright-tests regression
 #   docker compose run --rm playwright-tests web

@@ -10,6 +10,7 @@
 # Examples:
 #   docker-entrypoint.sh                  → run all tests
 #   docker-entrypoint.sh all              → run all tests
+#   docker-entrypoint.sh smoke            → npm run test:smoke
 #   docker-entrypoint.sh sanity           → npm run test:sanity
 #   docker-entrypoint.sh web --headed     → npm run test:web -- --headed
 #   docker-entrypoint.sh api --workers 2  → npm run test:api -- --workers 2
@@ -25,7 +26,7 @@ case "$SUITE" in
     echo "==> Running ALL tests (args: $@)"
     exec npx playwright test "$@"
     ;;
-  sanity|regression|web|api|master|e2e|datadriven)
+  smoke|sanity|regression|web|api|master|e2e|datadriven)
     shift
     echo "==> Running '$SUITE' tests (args: $@)"
     exec npm run "test:${SUITE}" -- "$@"
@@ -33,10 +34,11 @@ case "$SUITE" in
   *)
     echo "Error: Unknown test suite '$SUITE'"
     echo ""
-    echo "Usage: $0 {all|sanity|regression|web|api|master|e2e|datadriven} [playwright-args...]"
+    echo "Usage: $0 {all|smoke|sanity|regression|web|api|master|e2e|datadriven} [playwright-args...]"
     echo ""
     echo "Available test suites:"
     echo "  all         Run all tests (default)"
+    echo "  smoke       Run smoke tests   (@smoke)"
     echo "  sanity      Run sanity tests  (@sanity)"
     echo "  regression  Run regression tests (@regression)"
     echo "  web         Run web tests     (@web)"

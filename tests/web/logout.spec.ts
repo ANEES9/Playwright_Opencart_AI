@@ -14,7 +14,7 @@
 import { test, expect } from '../../fixtures/pageFixtures';
 import { Helper } from '../../utils/helper';
 
-test('Logout test @master @regression @web', async ({ page, homePage, loginPage, myAccountPage, logoutPage }) => {
+test('Logout test @smoke @master @regression @web', async ({ page, homePage, loginPage, myAccountPage, logoutPage }) => {
     const { email, password } = Helper.getLoginDetails();
 
     await test.step('1) Log in with valid credentials', async () => {
