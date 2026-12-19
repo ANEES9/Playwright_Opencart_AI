@@ -5,12 +5,16 @@
 /*
 Pipeline Stages:
 1. Checkout: Checks out the source code from the repository.
-2. Install Dependencies: Installs project dependencies using npm ci.
-3. Install Playwright Browsers & Dependencies: Installs Playwright browsers and copies the .env.example file to .env if it doesn't exist.
-4. Run Playwright Tests: Executes the selected Playwright test suite with the specified browser and mode (headless or headed).
-5. Post Actions: Archives test reports, publishes JUnit and Allure reports, and cleans up allure-results on success.
-6. Email Notification: Sends an email notification with the build status and links to the reports.
-7. Parameters: Allows users to select the test suite, browser, and mode for the test execution.
+2. Pull Test Image: Pulls the Docker Hub image that holds Node, npm packages and Playwright browsers,
+   and copies .env.example to .env for non-secret config.
+3. Run Tests in Docker: Runs the selected suite inside the image. The checked-out code is mounted
+   into /app, so the latest code runs with the image's dependencies. Tests run headless.
+4. Post Actions: Archives test reports, publishes JUnit and Allure reports, and cleans up allure-results on success.
+5. Email Notification: Sends an email notification with the build status and links to the reports.
+6. Parameters: Allows users to select the test suite and browser.
+
+Requires Docker Desktop running on the Jenkins machine.
+When package.json dependencies change, rebuild and push a new image tag and update TEST_IMAGE.
 
 */
 
@@ -31,15 +35,11 @@ pipeline {
       choices: ['chromium', 'firefox', 'webkit'],
       description: 'Select the browser for tests'
     )
-    choice(
-      name: 'MODE',
-      choices: ['headless', 'headed'],
-      description: 'Run tests in headless or headed mode'
-    )
   }
   environment {
     NODE_ENV = 'test'
     CI = '1'
+    TEST_IMAGE = 'anees7861/playwright-opencart:1.0'
   }
   stages {
     stage('🔄 Checkout') {
@@ -47,31 +47,33 @@ pipeline {
         checkout scm
       }
     }
-    stage('📦 Install Dependencies') {
+    stage('🐳 Pull Test Image') {
       steps {
-         powershell 'npm ci'
+        powershell "docker pull ${env.TEST_IMAGE}"
+        powershell 'Copy-Item .env.example .env -Force'
       }
     }
-    stage('🤖 Install Playwright Browsers & Dependencies') {
+
+    stage('▶️ Run Tests in Docker') {
       steps {
-        powershell 'npx playwright install --with-deps'
-        powershell 'Copy-Item .env.example .env -ErrorAction SilentlyContinue'
-      }
-    }
-    
-    stage('▶️ Run Playwright Tests') {
-      steps {
-        // Secrets come from Jenkins Credentials (ID: opencart-app-login) and are masked in logs
+        // Secrets come from Jenkins Credentials (ID: opencart-app-login) and are masked in logs.
+        // "-e APP_EMAIL -e APP_PASSWORD" passes them into the container by name, so values never appear in the command.
         withCredentials([
           usernamePassword(credentialsId: 'opencart-app-login',
                            usernameVariable: 'APP_EMAIL',
                            passwordVariable: 'APP_PASSWORD')
         ]) {
           script {
-            def suite = params.TEST_SUITE
-            def browserFlag = "--project=${params.BROWSER}"
-            def modeFlag = params.MODE == 'headed' ? '--headed' : ''
-            powershell "npm run ${suite} -- ${browserFlag} ${modeFlag}"
+            def suite = params.TEST_SUITE.replace('test:', '')   // e.g. test:regression -> regression
+            powershell """
+              docker run --rm `
+                -v "\${env:WORKSPACE}:/app" `
+                -v /app/node_modules `
+                -e CI=1 -e APP_EMAIL -e APP_PASSWORD `
+                ${env.TEST_IMAGE} `
+                ${suite} --project=${params.BROWSER}
+              exit \$LASTEXITCODE
+            """
           }
         }
       }
