@@ -14,11 +14,22 @@ export class Helper {
     };
   }
 
-  // Returns fixed login details used in tests
+  // Reads a required environment variable and fails clearly if it is missing
+  private static requireEnv(name: string): string {
+    const value = process.env[name];
+    if (!value) {
+      throw new Error(
+        `Missing environment variable: ${name}. Set it in .env (local), GitHub Secrets (Actions) or Jenkins Credentials (Jenkins).`
+      );
+    }
+    return value;
+  }
+
+  // Returns login details from environment variables (APP_EMAIL / APP_PASSWORD)
   static getLoginDetails() {
     return {
-      email: "pavanol@xyz.com",
-      password: "test@123",
+      email: this.requireEnv("APP_EMAIL"),
+      password: this.requireEnv("APP_PASSWORD"),
     };
   }
 }

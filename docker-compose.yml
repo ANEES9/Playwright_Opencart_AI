@@ -25,8 +25,12 @@ services:
     image: playwright-opencart-image
     container_name: playwright-opencart-tests-container
     working_dir: /app
+    # .env.example gives placeholders; your local .env (git-ignored) overrides them with real values
     env_file:
-      - .env.example
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
     environment:
       CI: "1"
     volumes:
