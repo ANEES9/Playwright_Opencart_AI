@@ -65,14 +65,29 @@ pipeline {
         ]) {
           script {
             def suite = params.TEST_SUITE.replace('test:', '')   // e.g. test:regression -> regression
+            // The Jenkins workspace (C:\\ProgramData\\Jenkins\\...) is read-only for Docker Desktop,
+            // so the container writes reports to its own volumes and we copy them out with docker cp.
             powershell """
-              docker run --rm `
+              \$name = "pw-opencart-\$env:BUILD_NUMBER"
+              if (docker ps -aq -f "name=^\$name\$") { docker rm -f -v \$name | Out-Null }
+
+              docker run --name \$name `
                 -v "\${env:WORKSPACE}:/app" `
                 -v /app/node_modules `
+                -v /app/reports -v /app/test-results -v /app/custom-report `
+                -v /app/allure-results -v /app/playwright-report `
                 -e CI=1 -e APP_EMAIL -e APP_PASSWORD `
                 ${env.TEST_IMAGE} `
                 ${suite} --project=${params.BROWSER}
-              exit \$LASTEXITCODE
+              \$rc = \$LASTEXITCODE
+
+              # Always copy reports back to the workspace, even when tests fail
+              foreach (\$d in 'reports','custom-report','allure-results') {
+                Remove-Item "\$env:WORKSPACE\\\$d" -Recurse -Force -ErrorAction SilentlyContinue
+                docker cp -q "\${name}:/app/\$d" "\$env:WORKSPACE"
+              }
+              docker rm -v \$name | Out-Null
+              exit \$rc
             """
           }
         }
