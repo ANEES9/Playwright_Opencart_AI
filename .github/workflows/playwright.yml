@@ -22,14 +22,6 @@ on:
           - test:web
           - test:datadriven
         default: "test:smoke"
-      browser:
-        description: "Select browser"
-        type: choice
-        options:
-          - chromium
-          - firefox
-          - webkit
-        default: "chromium"
       mode:
         description: "Run mode"
         type: choice
@@ -42,6 +34,10 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: windows-latest
+    strategy:
+      fail-fast: false # if one browser fails, the others still finish
+      matrix:
+        browser: [chromium, firefox, webkit] # one job for each browser
 
     steps:
       - name: 📥 Checkout Repository
@@ -56,7 +52,7 @@ jobs:
         run: npm ci
 
       - name: 🎭 Install Playwright Browsers
-        run: npx playwright install --with-deps
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: ⚙️ Create .env File
         run: Copy-Item .env.example .env
@@ -64,7 +60,7 @@ jobs:
       - name: 🧪 Run Playwright Tests (default smoke)
         run: |
           $suite = "${{ github.event.inputs.test_suite || 'test:smoke' }}"
-          $browser = "${{ github.event.inputs.browser || 'chromium' }}"
+          $browser = "${{ matrix.browser }}"
           $mode = "${{ github.event.inputs.mode || 'headless' }}"
           $tag = $suite -replace 'test:', ''
           $browserFlag = "--project=$browser"
@@ -77,26 +73,26 @@ jobs:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
 
       - name: 📊 Upload Playwright HTML Report
-        if: always()
+        if: false # uploads paused for now; change back to always() later
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: reports/
           retention-days: 30
 
       - name: 📋 Upload Custom Report
-        if: always()
+        if: false # uploads paused for now; change back to always() later
         uses: actions/upload-artifact@v4
         with:
-          name: custom-report
+          name: custom-report-${{ matrix.browser }}
           path: custom-report/
           retention-days: 30
 
       - name: 📈 Upload Allure Results
-        if: always()
+        if: false # uploads paused for now; change back to always() later
         uses: actions/upload-artifact@v4
         with:
-          name: allure-results
+          name: allure-results-${{ matrix.browser }}
           path: allure-results/
           retention-days: 30
 
